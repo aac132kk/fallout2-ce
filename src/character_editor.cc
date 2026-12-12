@@ -6914,8 +6914,16 @@ static void characterEditorFolderViewClear()
 
     v0 = fontGetLineHeight();
 
-    gCharacterEditorFolderViewMaxLines = 9;
     gCharacterEditorFolderViewOffsetY = v0 + 1;
+
+    gCharacterEditorFolderViewMaxLines = 9;
+    if (v0 > 10) {
+        gCharacterEditorFolderViewMaxLines = (480 - 364 - v0 - 1) / (v0 + 1) + 1;
+        if (gCharacterEditorFolderViewMaxLines < 1) {
+            gCharacterEditorFolderViewMaxLines = 1;
+        }
+    }
+
 
     if (characterEditorSelectedItem < 10 || characterEditorSelectedItem >= 43)
         gCharacterEditorFolderViewHighlightedLine = -1;
