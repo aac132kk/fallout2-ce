@@ -1,0 +1,53 @@
+name: UPU 解包
+
+on:
+  workflow_dispatch: {}   # 手动触发
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库（取得解包脚本）
+        uses: actions/checkout@v4
+
+      - name: 下载 UPU v34
+        run: |
+          curl -L --fail -o upu.zip \
+            https://github.com/BGforgeNet/Fallout2_Unofficial_Patch/releases/download/v34/upu_v34.zip
+          unzip -q upu.zip -d upu
+          ls -la upu upu/mods
+
+      - name: 解包 upu.dat
+        run: |
+          python3 tools/upu/unpack_dat.py upu/mods/upu.dat -o upu_data
+
+      - name: 生成合并指南
+        run: |
+          cat > upu_data/合并指南.txt << 'EOF'
+          === UPU -> 安卓 CE 合并清单 ===
+          1. 先备份手机上整个 data 文件夹!
+          2. 手机游戏目录里的 patch000.dat 改名为 patch000.dat.bak
+             (UPU 已包含官方 1.02d 全部修复, 两者叠加会冲突)
+          3. 把本包 data/ 目录下的所有内容(除 data/text 外)
+             覆盖合并到手机的 data/ 文件夹:
+                scripts/ maps/ protos/ sound/ 等 -> 直接复制
+          4. data/text 里的英文 *.msg 不要覆盖您的中文文本!
+             仅当对话出现 "Error" 字样时, 对照 UPU 的英文 msg
+             手动补词条到您的中文文件
+          5. 开始全新游戏测试, 崩溃时抓 adb bugreport 按 playbook 排查
+          EOF
+
+      - name: 打包产物
+        run: |
+          mkdir -p artifact/reference
+          cp -r upu/data artifact/root_data 2>/dev/null || true
+          cp -r upu/translations artifact/reference/ 2>/dev/null || true
+          cp upu/mods/*.ini upu/mods/mods_order.txt artifact/reference/ 2>/dev/null || true
+          cd upu_data && zip -qr ../upu_loose_data.zip . && cd ..
+          zip -qr upu_loose_data.zip artifact
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: upu_loose_data
+          path: upu_loose_data.zip
