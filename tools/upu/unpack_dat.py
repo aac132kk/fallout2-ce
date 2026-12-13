@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Fallout 2 DAT2 解包器 v2 —— 自动探测 footer 顺序/条目布局差异"""
+"""Fallout 2 DAT2 解包器 v2.1 —— 自动探测 footer 顺序/条目布局差异"""
 import argparse
+import io
 import os
 import struct
 import sys
@@ -102,9 +103,10 @@ def unpack(dat_path, out_dir):
         data = f.read()
     n = len(data)
 
-    if zipfile.is_zipfile(data):
+    # ZIP 魔数检查: PK\x03\x04 / 空归档 / 分卷
+    if data[:4] in (b'PK\x03\x04', b'PK\x05\x06', b'PK\x07\x08'):
         print('[探测] 这其实是 ZIP 文件, 直接解压...')
-        with zipfile.ZipFile(data) as z:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
             z.extractall(out_dir)
         print(f'完成 -> {out_dir}')
         return
