@@ -1,5 +1,9 @@
 #include "debug.h"
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -135,6 +139,15 @@ int debugPrint(const char* format, ...)
 {
     va_list args;
     va_start(args, format);
+
+    #ifdef __ANDROID__
+    {
+        va_list logArgs;
+        va_copy(logArgs, args);
+        __android_log_vprint(ANDROID_LOG_ERROR, "f2ce", format, logArgs);
+        va_end(logArgs);
+    }
+#endif
 
     int rc;
 
