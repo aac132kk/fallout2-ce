@@ -59,6 +59,7 @@ static void opCancel(Program* program);
 static void opCancelAll(Program* program);
 static void opIf(Program* program);
 static void opWhile(Program* program);
+static ProgramValue& programStackAt(Program* program, size_t pos);
 static void opStore(Program* program);
 static void opFetch(Program* program);
 static void opConditionalOperatorNotEqual(Program* program);
@@ -836,13 +837,13 @@ static void opStore(Program* program)
     ProgramValue value = programStackPopValue(program);
     size_t pos = program->framePointer + addr;
 
-    ProgramValue oldValue = program->stackValues->at(pos);
+    ProgramValue oldValue = programStackAt(program, pos);
 
     if (oldValue.opcode == VALUE_TYPE_DYNAMIC_STRING) {
         _interpretDecStringRef(program, oldValue.opcode, oldValue.integerValue);
     }
 
-    program->stackValues->at(pos) = value;
+    programStackAt(program, pos) = value;
 
     if (value.opcode == VALUE_TYPE_DYNAMIC_STRING) {
         // NOTE: Uninline.
@@ -856,7 +857,8 @@ static void opFetch(Program* program)
 {
     int addr = programStackPopInteger(program);
 
-    ProgramValue value = program->stackValues->at(program->framePointer + addr);
+    ProgramValue value = programStackAt(program, program->framePointer + addr);
+
     programStackPushValue(program, value);
 }
 
@@ -2199,7 +2201,7 @@ static void opFetchGlobalVariable(Program* program)
 {
     int addr = programStackPopInteger(program);
 
-    ProgramValue value = program->stackValues->at(program->basePointer + addr);
+    ProgramValue value = programStackAt(program, program->basePointer + addr);
     programStackPushValue(program, value);
 }
 
@@ -2209,12 +2211,13 @@ static void opStoreGlobalVariable(Program* program)
     int addr = programStackPopInteger(program);
     ProgramValue value = programStackPopValue(program);
 
-    ProgramValue oldValue = program->stackValues->at(program->basePointer + addr);
+    ProgramValue oldValue = programStackAt(program, program->basePointer + addr);
+    
     if (oldValue.opcode == VALUE_TYPE_DYNAMIC_STRING) {
         _interpretDecStringRef(program, oldValue.opcode, oldValue.integerValue);
     }
 
-    program->stackValues->at(program->basePointer + addr) = value;
+    programStackAt(program, program->basePointer + addr) = value;
 
     if (value.opcode == VALUE_TYPE_DYNAMIC_STRING) {
         // NOTE: Uninline.
@@ -3085,6 +3088,15 @@ static void interpreterPrintStats()
 
         programListNode = programListNode->next;
     }
+}
+
+static ProgramValue& programStackAt(Program* program, size_t pos)
+{
+    if (pos >= program->stackValues->size()) {
+        programFatalError("programStackAt: index out of range (%zu >= %zu)",
+            pos, program->stackValues->size());
+    }
+    return (*program->stackValues)[pos];
 }
 
 void programStackPushValue(Program* program, ProgramValue& programValue)
