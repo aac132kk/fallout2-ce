@@ -38,6 +38,7 @@ void _talk_to_critter_reacts(int a1);
 void gameDialogSetBarterModifier(int modifier);
 int gameDialogBarter(int modifier);
 void _barter_end_to_talk_to();
+void gameDialogForceExit();
 
 } // namespace fallout
 
