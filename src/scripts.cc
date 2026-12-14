@@ -1983,6 +1983,7 @@ static int scriptRead(Script* scr, File* stream)
     scr->owner = NULL;
     scr->source = NULL;
     scr->target = NULL;
+    scr->overriddenSelf = NULL;
 
     for (int index = 0; index < SCRIPT_PROC_COUNT; index++) {
         scr->procs[index] = 0;
@@ -2198,6 +2199,7 @@ int scriptAdd(int* sidPtr, int scriptType)
     scr->owner = 0;
     scr->source = 0;
     scr->target = 0;
+    scr->overriddenSelf = 0;
     scr->actionBeingUsed = -1;
     scr->scriptOverrides = 0;
     scr->field_48 = 0;
