@@ -1,4 +1,8 @@
 #include "interpreter.h"
+#include <csignal>
+#if defined(__ANDROID__)
+#include <android/log.h>
+#endif
 
 #include <assert.h>
 #include <limits.h>
@@ -246,6 +250,45 @@ static char* programGetCurrentProcedureName(Program* program)
 
     return _aCouldnTFindPro;
 }
+
+// ---- 崩溃黑匣子：记录崩溃瞬间正在执行的指令 ----
+volatile int g_f2ce_lastOpcode = -1;
+
+#if defined(__ANDROID__)
+static void f2ce_crash_handler(int signo, siginfo_t* info, void*)
+{
+    // 先恢复系统默认处理，防止打印时再出错导致死循环
+    struct sigaction dfl {};
+    dfl.sa_handler = SIG_DFL;
+    sigaction(signo, &dfl, nullptr);
+
+    // 打印：信号、出错地址、最后执行的指令、脚本名、过程名
+    __android_log_print(ANDROID_LOG_ERROR, "f2ce",
+        "CRASH sig=%d fault=%p lastOpcode=0x%x script=%s proc=%s",
+        signo,
+        info != nullptr ? info->si_addr : nullptr,
+        (unsigned int)g_f2ce_lastOpcode,
+        gInterpreterCurrentProgram != nullptr ? gInterpreterCurrentProgram->name : "(none)",
+        gInterpreterCurrentProgram != nullptr ? programGetCurrentProcedureName(gInterpreterCurrentProgram) : "(none)");
+
+    // 重新触发信号，让系统照常生成崩溃报告
+    raise(signo);
+}
+#endif
+
+void f2ce_install_crash_handler()
+{
+#if defined(__ANDROID__)
+    struct sigaction sa {};
+    sa.sa_sigaction = f2ce_crash_handler;
+    sa.sa_flags = SA_SIGINFO;
+    sigaction(SIGSEGV, &sa, nullptr);
+    sigaction(SIGBUS, &sa, nullptr);
+    sigaction(SIGFPE, &sa, nullptr);
+    sigaction(SIGILL, &sa, nullptr);
+#endif
+}
+
 
 // 0x4671F0
 [[noreturn]] void programFatalError(const char* format, ...)
@@ -2667,6 +2710,7 @@ void _interpret(Program* program, int a2)
 
         // NOTE: Uninline.
         opcode_t opcode = _getOp(program);
+        g_f2ce_lastOpcode = opcode;   // 崩溃黑匣子
 
         // TODO: Replace with field_82 and field_80?
         program->flags &= 0xFFFF;
