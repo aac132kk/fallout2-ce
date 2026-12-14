@@ -4548,15 +4548,21 @@ static void opUseObjectOnObject(Program* program)
     }
 
     Object* self = scriptGetSelf(program);
-        // SFALL: Override `self` via `op_set_self`.
-    if (script->overriddenSelf != NULL) {
-        self = script->overriddenSelf;
+    Object* f2ce_ovr = script->overriddenSelf;
+
+    // SFALL: Override `self` via `op_set_self`.
+    if (f2ce_ovr != NULL) {
+        self = f2ce_ovr;
         script->overriddenSelf = NULL;
     }
 
+    debugPrint("\nUOO self=%p target=%p item=%p ovr=%p\n", self, target, item, f2ce_ovr);
+
     if (PID_TYPE(self->pid) == OBJ_TYPE_CRITTER) {
+        debugPrint("\nUOO go C\n");
         _action_use_an_item_on_object(self, target, item);
     } else {
+        debugPrint("\nUOO go O\n");
         _obj_use_item_on(self, target, item);
     }
 }
