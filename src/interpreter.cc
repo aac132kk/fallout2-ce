@@ -10,6 +10,7 @@
 #include "db.h"
 #include "debug.h"
 #include "export.h"
+#include "game_dialog.h"
 #include "input.h"
 #include "interpreter_lib.h"
 #include "memory_manager.h"
@@ -265,6 +266,9 @@ static char* programGetCurrentProcedureName(Program* program)
         debugPrint("Current script: %s, procedure %s", gInterpreterCurrentProgram->name, procedureName);
     }
 
+    // CE (custom): clean up dialog UI when a script dies mid-dialogue.
+    gameDialogForceExit();
+    
     if (gInterpreterCurrentProgram) {
         longjmp(gInterpreterCurrentProgram->env, 1);
     }
