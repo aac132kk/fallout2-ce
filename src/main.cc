@@ -93,9 +93,13 @@ static bool gMainMenuScreensaverCycle = false;
 // 0x614838
 static bool _main_death_voiceover_done;
 
+extern void f2ce_install_crash_handler();
+
 // 0x48099C
 int falloutMain(int argc, char** argv)
 {
+    f2ce_install_crash_handler();
+    
     if (!autorunMutexCreate()) {
         return 1;
     }
