@@ -4548,6 +4548,12 @@ static void opUseObjectOnObject(Program* program)
     }
 
     Object* self = scriptGetSelf(program);
+        // SFALL: Override `self` via `op_set_self`.
+    if (script->overriddenSelf != NULL) {
+        self = script->overriddenSelf;
+        script->overriddenSelf = NULL;
+    }
+
     if (PID_TYPE(self->pid) == OBJ_TYPE_CRITTER) {
         _action_use_an_item_on_object(self, target, item);
     } else {
