@@ -4560,7 +4560,7 @@ static void opUseObjectOnObject(Program* program)
         }
     }
 
-    debugPrint("\nUOO self=%p target=%p item=%p ovr=%p\n", self, target, item, f2ce_ovr);
+    debugPrint("\nUOO script=%s self=%p target=%p item=%p ovr=%p\n", program->name, self, target, item, f2ce_ovr);
 
     if (PID_TYPE(self->pid) == OBJ_TYPE_CRITTER) {
         debugPrint("\nUOO go C\n");
