@@ -4552,8 +4552,12 @@ static void opUseObjectOnObject(Program* program)
 
     // SFALL: Override `self` via `op_set_self`.
     if (f2ce_ovr != NULL) {
-        self = f2ce_ovr;
         script->overriddenSelf = NULL;
+        if (reinterpret_cast<uintptr_t>(f2ce_ovr) > 0x10000) {
+            self = f2ce_ovr;
+        } else {
+            debugPrint("\nUOO bad override %p, ignored\n", f2ce_ovr);
+        }
     }
 
     debugPrint("\nUOO self=%p target=%p item=%p ovr=%p\n", self, target, item, f2ce_ovr);
