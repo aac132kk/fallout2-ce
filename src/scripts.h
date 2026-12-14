@@ -143,6 +143,9 @@ typedef struct Script {
     int field_D4;
     int field_D8;
     int field_DC;
+
+    // SFALL: Overridden self_obj set by `set_self` script function.
+    Object* overriddenSelf;
 } Script;
 
 extern const char* gScriptProcNames[SCRIPT_PROC_COUNT];
