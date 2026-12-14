@@ -4680,4 +4680,33 @@ static void gameDialogRedButtonsExit()
     _redButtonPressedFrmImage.unlock();
 }
 
+// CE (custom): Force-teardown of dialog state after a fatal script error.
+// Mirrors the normal exit path so the dialog UI does not stay stuck on screen
+// when the interpreter longjmps out of a script in the middle of a dialogue.
+void gameDialogForceExit()
+{
+    if (!_gdialogActive()) {
+        return;
+    }
+
+    // Make sure the scripted-exit path inside _gdialogExitFromScript runs.
+    _dialogue_switch_mode = 0;
+
+    // Destroy the dialog subwindow (guarded, no-op when not created).
+    _gdialog_window_destroy();
+
+    // Destroy orphaned reply/options windows + their buttons.
+    if (gGameDialogReplyWindow != -1 || gGameDialogOptionsWindow != -1) {
+        _gdProcessExit();
+    }
+
+    // Full teardown: ticker, head window, GameMode, mouse, music, states.
+    _gdialogExitFromScript();
+
+    _gdReenterLevel = 0;
+    _gdDialogTurnMouseOff = false;
+    _gdDialogWentOff = false;
+    _dialog_state_fix = 0;
+}
+
 } // namespace fallout
