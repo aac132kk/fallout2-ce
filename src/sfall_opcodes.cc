@@ -322,7 +322,9 @@ static void op_set_proto_data(Program* program)
 static void op_set_self(Program* program)
 {
     Object* obj = static_cast<Object*>(programStackPopPointer(program));
-
+    
+    debugPrint("\nSETSELF val=%p script=%s\n", obj, program->name);
+    
     int sid = scriptGetSid(program);
 
     Script* scr;
