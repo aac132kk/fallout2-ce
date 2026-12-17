@@ -356,6 +356,7 @@ static void op_art_frame_data(Program* program)
         }
     }
 
+    return;
     ProgramValue v0 = programStackPopValue(program);
     ProgramValue v1 = programStackPopValue(program);
     ProgramValue v2 = programStackPopValue(program);
