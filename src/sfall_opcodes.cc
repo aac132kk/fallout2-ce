@@ -333,105 +333,40 @@ static void op_set_self(Program* program)
     }
 }
 
-// art_frame_data
-// art_frame_data
-// Returns 0 if the art file exists and the frame is valid, otherwise -1.
-// NOTE: artLoad allocates a fresh copy (no caching), so internal_free is safe.
-// NOTE: artGetFrame validates frame/direction ranges and returns NULL when out of range.
+// fs_copy (sfall opcode 0x81F8). The function name is kept for compatibility with the
+// registration below; it does NOT implement art_frame_data.
+// fs_copy(name, sourcePath): returns 0 if sourcePath is found in the game data, -1 otherwise.
 static void op_art_frame_data(Program* program)
 {
-    int rawOpcode = (program->flags >> 16) & 0xFFFF;
-    int stackSize = (int)program->stackValues->size();
-    debugPrint("art_frame_data: rawOpcode=%x stack=%d fp=%d bp=%d\n", rawOpcode, stackSize, program->framePointer, program->basePointer);
-    for (int i = stackSize - 8; i < stackSize; i++) {
-        if (i < 0) {
-            continue;
-        }
-                
-        ProgramValue value = (*program->stackValues)[i];
-        if (value.isString()) {
-            debugPrint("  [%d] str %x '%s'\n", i, value.opcode, programGetString(program, value.opcode, value.integerValue));
-        } else {
-            debugPrint("  [%d] val %x %d\n", i, value.opcode, value.integerValue);
-        }
-    }
-    
-    {
-       ProgramValue top = (*program->stackValues)[stackSize - 1];
-       const char* p = programGetString(program, top.opcode, top.integerValue);
-       Art* a = artLoad(p);
-       debugPrint("art_frame_data: try load '%s' -> %s\n", p, a ? "FOUND" : "NOT FOUND");
-       if (a != nullptr) {
-           debugPrint("art_frame_data: frame0=%s\n", artGetFrame(a, 0, 0) != nullptr ? "OK" : "BAD");
-           internal_free(a);
-       }
-   }
-    
-   {
-       ProgramValue a1 = programStackPopValue(program);
-       ProgramValue a0 = programStackPopValue(program);
-       const char* src = programGetString(program, a1.opcode, a1.integerValue);
-       int result = -1;
-       Art* a = artLoad(src);
-       if (a == nullptr) {
-           char fixed[260];
-           int j = 0;
-           for (int i = 0; src[i] != '\0' && j < 259; i++) {
-               fixed[j++] = src[i];
-               if (src[i] == '\\' && src[i + 1] == '\\') {
-                   i++;
-               }
-           }
-           fixed[j] = '\0';
-           a = artLoad(fixed);
-           debugPrint("fs_copy: raw path not found, trying '%s' -> %s\n", fixed, a ? "FOUND" : "NOT FOUND");
-       }
-       if (a != nullptr) {
-           result = 0;
-           internal_free(a);
-       }
-       debugPrint("fs_copy: src='%s' -> %d\n", src, result);
-       programStackPushInteger(program, result);
-       return;
-   }
-    
-    ProgramValue v0 = programStackPopValue(program);
-    ProgramValue v1 = programStackPopValue(program);
-    ProgramValue v2 = programStackPopValue(program);
-
-    debugPrint("art_frame_data: opcodes=%x,%x,%x\n", v0.opcode, v1.opcode, v2.opcode);
-
-    const char* path;
-    int frame;
-    int direction;
-
-    if (v0.isString()) {
-        // String on top of the stack: direction, frame, path.
-        path = programGetString(program, v0.opcode, v0.integerValue);
-        frame = v1.integerValue;
-        direction = v2.integerValue;
-    } else {
-        // String at the bottom of the stack: path, frame, direction.
-        direction = v0.integerValue;
-        frame = v1.integerValue;
-        if (!v2.isString()) {
-            debugPrint("op_art_frame_data: no string argument in %s\n", program->name);
-            programStackPushInteger(program, -1);
-            return;
-        }
-        path = programGetString(program, v2.opcode, v2.integerValue);
-    }
+    ProgramValue sourceValue = programStackPopValue(program);
+    programStackPopValue(program);
 
     int result = -1;
-    Art* art = artLoad(path);
-    if (art != NULL) {
-        if (artGetFrame(art, frame, direction) != NULL) {
+
+    if (sourceValue.isString()) {
+        const char* source = programGetString(program, sourceValue.opcode, sourceValue.integerValue);
+
+        Art* art = artLoad(source);
+        if (art == nullptr) {
+            // Retry with doubled path separators collapsed into single ones.
+            char fixed[260];
+            int j = 0;
+            for (int i = 0; source[i] != '\0' && j < 259; i++) {
+                fixed[j++] = source[i];
+                if (source[i] == '\\' && source[i + 1] == '\\') {
+                    i++;
+                }
+            }
+            fixed[j] = '\0';
+            art = artLoad(fixed);
+        }
+
+        if (art != nullptr) {
+            internal_free(art);
             result = 0;
         }
-        internal_free(art);
     }
 
-    debugPrint("art_frame_data: %s frame=%d dir=%d -> %d\n", path, frame, direction, result);
     programStackPushInteger(program, result);
 }
 
