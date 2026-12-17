@@ -367,10 +367,34 @@ static void op_art_frame_data(Program* program)
        }
    }
     
-    programStackPopValue(program);
-    programStackPopValue(program);
-    programStackPushInteger(program, 0);
-    return;
+   {
+       ProgramValue a1 = programStackPopValue(program);
+       ProgramValue a0 = programStackPopValue(program);
+       const char* src = programGetString(program, a1.opcode, a1.integerValue);
+       int result = -1;
+       Art* a = artLoad(src);
+       if (a == nullptr) {
+           char fixed[260];
+           int j = 0;
+           for (int i = 0; src[i] != '\0' && j < 259; i++) {
+               fixed[j++] = src[i];
+               if (src[i] == '\\' && src[i + 1] == '\\') {
+                   i++;
+               }
+           }
+           fixed[j] = '\0';
+           a = artLoad(fixed);
+           debugPrint("fs_copy: raw path not found, trying '%s' -> %s\n", fixed, a ? "FOUND" : "NOT FOUND");
+       }
+       if (a != nullptr) {
+           result = 0;
+           internal_free(a);
+       }
+       debugPrint("fs_copy: src='%s' -> %d\n", src, result);
+       programStackPushInteger(program, result);
+       return;
+   }
+    
     ProgramValue v0 = programStackPopValue(program);
     ProgramValue v1 = programStackPopValue(program);
     ProgramValue v2 = programStackPopValue(program);
