@@ -347,7 +347,8 @@ static void op_art_frame_data(Program* program)
         if (i < 0) {
             continue;
         }
-        ProgramValue value = programStackAt(program, i);
+                
+        ProgramValue value = (*program->stackValues)[i];
         if (value.isString()) {
             debugPrint("  [%d] str %x '%s'\n", i, value.opcode, programGetString(program, value.opcode, value.integerValue));
         } else {
