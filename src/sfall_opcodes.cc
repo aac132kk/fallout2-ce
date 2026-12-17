@@ -366,7 +366,10 @@ static void op_art_frame_data(Program* program)
            internal_free(a);
        }
    }
-   
+    
+    programStackPopValue(program);
+    programStackPopValue(program);
+    programStackPushInteger(program, 0);
     return;
     ProgramValue v0 = programStackPopValue(program);
     ProgramValue v1 = programStackPopValue(program);
