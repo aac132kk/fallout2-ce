@@ -334,22 +334,38 @@ static void op_set_self(Program* program)
 }
 
 // art_frame_data
+// art_frame_data
 // Returns 0 if the art file exists and the frame is valid, otherwise -1.
 // NOTE: artLoad allocates a fresh copy (no caching), so internal_free is safe.
 // NOTE: artGetFrame validates frame/direction ranges and returns NULL when out of range.
 static void op_art_frame_data(Program* program)
 {
-    int direction = programStackPopInteger(program);
-    int frame = programStackPopInteger(program);
-    ProgramValue arg = programStackPopValue(program);
+    ProgramValue v0 = programStackPopValue(program);
+    ProgramValue v1 = programStackPopValue(program);
+    ProgramValue v2 = programStackPopValue(program);
 
-    if ((arg.opcode & VALUE_TYPE_MASK) != VALUE_TYPE_STRING) {
-        debugPrint("op_art_frame_data: non-string argument in %s\n", program->name);
-        programStackPushInteger(program, -1);
-        return;
+    debugPrint("art_frame_data: opcodes=%x,%x,%x\n", v0.opcode, v1.opcode, v2.opcode);
+
+    const char* path;
+    int frame;
+    int direction;
+
+    if (v0.isString()) {
+        // String on top of the stack: direction, frame, path.
+        path = programGetString(program, v0.opcode, v0.integerValue);
+        frame = v1.integerValue;
+        direction = v2.integerValue;
+    } else {
+        // String at the bottom of the stack: path, frame, direction.
+        direction = v0.integerValue;
+        frame = v1.integerValue;
+        if (!v2.isString()) {
+            debugPrint("op_art_frame_data: no string argument in %s\n", program->name);
+            programStackPushInteger(program, -1);
+            return;
+        }
+        path = programGetString(program, v2.opcode, v2.integerValue);
     }
-
-    const char* path = programGetString(program, arg.opcode, arg.integerValue);
 
     int result = -1;
     Art* art = artLoad(path);
