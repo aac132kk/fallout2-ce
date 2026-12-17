@@ -340,6 +340,21 @@ static void op_set_self(Program* program)
 // NOTE: artGetFrame validates frame/direction ranges and returns NULL when out of range.
 static void op_art_frame_data(Program* program)
 {
+    int rawOpcode = (program->flags >> 16) & 0xFFFF;
+    int stackSize = (int)program->stackValues->size();
+    debugPrint("art_frame_data: rawOpcode=%x stack=%d fp=%d bp=%d\n", rawOpcode, stackSize, program->framePointer, program->basePointer);
+    for (int i = stackSize - 8; i < stackSize; i++) {
+        if (i < 0) {
+            continue;
+        }
+        ProgramValue value = programStackAt(program, i);
+        if (value.isString()) {
+            debugPrint("  [%d] str %x '%s'\n", i, value.opcode, programGetString(program, value.opcode, value.integerValue));
+        } else {
+            debugPrint("  [%d] val %x %d\n", i, value.opcode, value.integerValue);
+        }
+    }
+
     ProgramValue v0 = programStackPopValue(program);
     ProgramValue v1 = programStackPopValue(program);
     ProgramValue v2 = programStackPopValue(program);
