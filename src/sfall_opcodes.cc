@@ -333,6 +333,37 @@ static void op_set_self(Program* program)
     }
 }
 
+// art_frame_data
+// Returns 0 if the art file exists and the frame is valid, otherwise -1.
+// NOTE: artLoad allocates a fresh copy (no caching), so internal_free is safe.
+// NOTE: artGetFrame validates frame/direction ranges and returns NULL when out of range.
+static void op_art_frame_data(Program* program)
+{
+    int direction = programStackPopInteger(program);
+    int frame = programStackPopInteger(program);
+    ProgramValue arg = programStackPopValue(program);
+
+    if ((arg.opcode & VALUE_TYPE_MASK) != VALUE_TYPE_STRING) {
+        debugPrint("op_art_frame_data: non-string argument in %s\n", program->name);
+        programStackPushInteger(program, -1);
+        return;
+    }
+
+    const char* path = programGetString(program, arg.opcode, arg.integerValue);
+
+    int result = -1;
+    Art* art = artLoad(path);
+    if (art != NULL) {
+        if (artGetFrame(art, frame, direction) != NULL) {
+            result = 0;
+        }
+        internal_free(art);
+    }
+
+    debugPrint("art_frame_data: %s frame=%d dir=%d -> %d\n", path, frame, direction, result);
+    programStackPushInteger(program, result);
+}
+
 // list_begin
 static void opListBegin(Program* program)
 {
@@ -926,6 +957,7 @@ void sfallOpcodesInit()
     interpreterRegisterOpcode(0x8204, op_get_proto_data);
     interpreterRegisterOpcode(0x8205, op_set_proto_data);
     interpreterRegisterOpcode(0x8206, op_set_self);
+    interpreterRegisterOpcode(0x81F8, op_art_frame_data);
     interpreterRegisterOpcode(0x820D, opListBegin);
     interpreterRegisterOpcode(0x820E, opListNext);
     interpreterRegisterOpcode(0x820F, opListEnd);
