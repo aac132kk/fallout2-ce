@@ -355,7 +355,18 @@ static void op_art_frame_data(Program* program)
             debugPrint("  [%d] val %x %d\n", i, value.opcode, value.integerValue);
         }
     }
-
+    
+    {
+       ProgramValue top = (*program->stackValues)[stackSize - 1];
+       const char* p = programGetString(program, top.opcode, top.integerValue);
+       Art* a = artLoad(p);
+       debugPrint("art_frame_data: try load '%s' -> %s\n", p, a ? "FOUND" : "NOT FOUND");
+       if (a != nullptr) {
+           debugPrint("art_frame_data: frame0=%s\n", artGetFrame(a, 0, 0) != nullptr ? "OK" : "BAD");
+           internal_free(a);
+       }
+   }
+   
     return;
     ProgramValue v0 = programStackPopValue(program);
     ProgramValue v1 = programStackPopValue(program);
