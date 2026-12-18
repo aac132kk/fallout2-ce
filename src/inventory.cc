@@ -4933,6 +4933,7 @@ static void _barter_move_from_table_inventory(Object* a1, int quantity, int a3, 
 // 0x475334
 static void inventoryWindowRenderInnerInventories(int win, Object* a2, Object* a3, int a4)
 {
+    debugPrint("TRADE: I1 win=%d gInvWin=%d a2=%p a3=%p\n", win, gInventoryWindow, a2, a3);
     unsigned char* windowBuffer = windowGetBuffer(gInventoryWindow);
 
     int oldFont = fontGetCurrent();
@@ -4940,6 +4941,7 @@ static void inventoryWindowRenderInnerInventories(int win, Object* a2, Object* a
 
     char formattedText[80];
     int v45 = fontGetLineHeight() + INVENTORY_SLOT_HEIGHT * gInventorySlotsCount;
+    debugPrint("TRADE: I2 buf=%p lh=%d slots=%d\n", windowBuffer, fontGetLineHeight(), gInventorySlotsCount);
 
     if (a2 != NULL) {
         unsigned char* src = windowGetBuffer(win);
@@ -4947,6 +4949,7 @@ static void inventoryWindowRenderInnerInventories(int win, Object* a2, Object* a
 
         unsigned char* dest = windowBuffer + INVENTORY_TRADE_WINDOW_WIDTH * INVENTORY_TRADE_INNER_LEFT_SCROLLER_Y_PAD + INVENTORY_TRADE_INNER_LEFT_SCROLLER_X_PAD;
         Inventory* inventory = &(a2->data.inventory);
+        debugPrint("TRADE: I3 a2 blit ok len=%d\n", inventory->length);
         for (int index = 0; index < gInventorySlotsCount && index + _ptable_offset < inventory->length; index++) {
             InventoryItem* inventoryItem = &(inventory->items[inventory->length - (index + _ptable_offset + 1)]);
             int inventoryFid = itemGetInventoryFid(inventoryItem->item);
@@ -4970,7 +4973,8 @@ static void inventoryWindowRenderInnerInventories(int win, Object* a2, Object* a
         }
 
         fontDrawText(windowBuffer + INVENTORY_TRADE_WINDOW_WIDTH * (INVENTORY_SLOT_HEIGHT * gInventorySlotsCount + INVENTORY_TRADE_INNER_LEFT_SCROLLER_Y_PAD) + INVENTORY_TRADE_INNER_LEFT_SCROLLER_X_PAD, formattedText, 80, INVENTORY_TRADE_WINDOW_WIDTH, _colorTable[32767]);
-
+        debugPrint("TRADE: I4 a2 text ok [%s]\n", formattedText);
+        
         Rect rect;
         rect.left = INVENTORY_TRADE_INNER_LEFT_SCROLLER_X_PAD;
         rect.top = INVENTORY_TRADE_INNER_LEFT_SCROLLER_Y_PAD;
@@ -4978,7 +4982,8 @@ static void inventoryWindowRenderInnerInventories(int win, Object* a2, Object* a
         rect.right = INVENTORY_TRADE_INNER_LEFT_SCROLLER_X_PAD + INVENTORY_SLOT_WIDTH_PAD - 2;
         rect.bottom = rect.top + v45;
         windowRefreshRect(gInventoryWindow, &rect);
-    }
+        debugPrint("TRADE: I5 a2 rect ok\n");
+      }
 
     if (a3 != NULL) {
         unsigned char* src = windowGetBuffer(win);
@@ -5009,6 +5014,7 @@ static void inventoryWindowRenderInnerInventories(int win, Object* a2, Object* a
         }
 
         fontDrawText(windowBuffer + INVENTORY_TRADE_WINDOW_WIDTH * (INVENTORY_SLOT_HEIGHT * gInventorySlotsCount + INVENTORY_TRADE_INNER_RIGHT_SCROLLER_Y_PAD) + INVENTORY_TRADE_INNER_RIGHT_SCROLLER_X_PAD, formattedText, 80, INVENTORY_TRADE_WINDOW_WIDTH, _colorTable[32767]);
+        debugPrint("TRADE: I7 a3 text ok [%s]\n", formattedText);
 
         Rect rect;
         rect.left = INVENTORY_TRADE_INNER_RIGHT_SCROLLER_X_PAD;
@@ -5017,6 +5023,7 @@ static void inventoryWindowRenderInnerInventories(int win, Object* a2, Object* a
         rect.right = INVENTORY_TRADE_INNER_RIGHT_SCROLLER_X_PAD + INVENTORY_SLOT_WIDTH;
         rect.bottom = rect.top + v45;
         windowRefreshRect(gInventoryWindow, &rect);
+        debugPrint("TRADE: I8 a3 rect ok\n");
     }
 
     fontSetCurrent(oldFont);
