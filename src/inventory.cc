@@ -2012,6 +2012,7 @@ static void _display_body(int fid, int inventoryWindowType)
         int rotation = rotations[index];
 
         unsigned char* frameData = artGetFrameData(art, frame, rotation);
+        debugPrint("TRADE: B fid=%d frame=%d rot=%d art=%p data=%p\n", fid, frame, rotation, art, frameData);
 
         int framePitch = artGetWidth(art, frame, rotation);
         int frameWidth = std::min(framePitch, INVENTORY_BODY_VIEW_WIDTH);
@@ -5085,10 +5086,14 @@ void inventoryOpenTrade(int win, Object* a2, Object* a3, Object* a4, int a5)
     _display_inventory(_stack_offset[0], -1, INVENTORY_WINDOW_TYPE_TRADE);
     debugPrint("TRADE: 8 player inventory displayed\n");
     _display_body(a2->fid, INVENTORY_WINDOW_TYPE_TRADE);
+    debugPrint("TRADE: 9 body displayed\n");
     windowRefresh(_barter_back_win);
+    debugPrint("TRADE: 10 window refreshed\n");
     inventoryWindowRenderInnerInventories(win, a3, a4, -1);
+    debugPrint("TRADE: 11 inner inventories rendered\n");
 
     inventorySetCursor(INVENTORY_WINDOW_CURSOR_HAND);
+    debugPrint("TRADE: 12 cursor set\n");
 
     int modifier;
     int npcReactionValue = reactionGetValue(a2);
@@ -5106,7 +5111,8 @@ void inventoryOpenTrade(int win, Object* a2, Object* a3, Object* a4, int a5)
     default:
         assert(false && "Should be unreachable");
     }
-
+    
+    debugPrint("TRADE: 13 reaction ok\n");
     int keyCode = -1;
     for (;;) {
         sharedFpsLimiter.mark();
