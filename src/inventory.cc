@@ -5025,13 +5025,16 @@ static void inventoryWindowRenderInnerInventories(int win, Object* a2, Object* a
 void inventoryOpenTrade(int win, Object* a2, Object* a3, Object* a4, int a5)
 {
     ScopedGameMode gm(GameMode::kBarter);
+    debugPrint("TRADE: 1 enter\n");
 
     _barter_mod = a5;
 
+    debugPrint("TRADE: 2 commonInit begin\n");
     if (inventoryCommonInit() == -1) {
         return;
     }
 
+    debugPrint("TRADE: 3 commonInit ok\n");
     Object* armor = critterGetArmor(a2);
     if (armor != NULL) {
         itemRemove(a2, armor, 1);
@@ -5051,7 +5054,9 @@ void inventoryOpenTrade(int win, Object* a2, Object* a3, Object* a4, int a5)
     }
 
     Object* a1a = NULL;
+    debugPrint("TRADE: 4 create table\n");
     if (objectCreateWithFidPid(&a1a, 0, 467) == -1) {
+
         return;
     }
 
@@ -5072,9 +5077,13 @@ void inventoryOpenTrade(int win, Object* a2, Object* a3, Object* a4, int a5)
     _target_stack[0] = a2;
     _target_stack_offset[0] = 0;
 
+    debugPrint("TRADE: 5 setup begin\n");
     bool isoWasEnabled = _setup_inventory(INVENTORY_WINDOW_TYPE_TRADE);
+    debugPrint("TRADE: 6 setup ok\n");
     _display_target_inventory(_target_stack_offset[_target_curr_stack], -1, _target_pud, INVENTORY_WINDOW_TYPE_TRADE);
+    debugPrint("TRADE: 7 target inventory displayed\n");
     _display_inventory(_stack_offset[0], -1, INVENTORY_WINDOW_TYPE_TRADE);
+    debugPrint("TRADE: 8 player inventory displayed\n");
     _display_body(a2->fid, INVENTORY_WINDOW_TYPE_TRADE);
     windowRefresh(_barter_back_win);
     inventoryWindowRenderInnerInventories(win, a3, a4, -1);
