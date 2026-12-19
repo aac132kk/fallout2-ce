@@ -6,6 +6,7 @@
 #include "art.h"
 #include "color.h"
 #include "combat.h"
+#include "combat_ai.h"
 #include "dbox.h"
 #include "debug.h"
 #include "game.h"
