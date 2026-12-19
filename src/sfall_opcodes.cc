@@ -934,10 +934,35 @@ static void op_div(Program* program)
     }
 }
 
+// sfall_func2(string funcName, arg1, arg2) - sfall opcode 0x8278
+static void op_sfall_func2(Program* program)
+{
+    ProgramValue arg2 = programStackPopValue(program);
+    ProgramValue arg1 = programStackPopValue(program);
+    const char* name = programStackPopString(program);
+
+    debugPrint("\nSFALL_FUNC2: name='%s' arg1=%d arg2=%d script=%s\n",
+        name,
+        arg1.integerValue,
+        arg2.integerValue,
+        program->name);
+
+    programStackPushInteger(program, 0);
+}
+
 // sfall_func0(string funcName) - sfall opcode 0x8276
 static void op_sfall_func0(Program* program)
 {
     const char* name = programStackPopString(program);
+    
+    if (strcmp(name, "combat_data") == 0) {
+        if (isInCombat()) {
+            programStackPushPointer(program, combat_get_data());
+        } else {
+            programStackPushInteger(program, 0);
+        }
+        return;
+    }
 
     if (strcmp(name, "force_terminate_combat") == 0) {
         debugPrint("\nSFALL_FUNC0: force_terminate_combat script=%s\n", program->name);
@@ -1008,6 +1033,7 @@ void sfallOpcodesInit()
     interpreterRegisterOpcode(0x8234, opFixArray);
     interpreterRegisterOpcode(0x8235, opStringSplit);
     interpreterRegisterOpcode(0x8237, opParseInt);
+    interpreterRegisterOpcode(0x8278, op_sfall_func2);
     interpreterRegisterOpcode(0x8238, op_atof);
     interpreterRegisterOpcode(0x8239, opScanArray);
     interpreterRegisterOpcode(0x824B, op_tile_under_cursor);
