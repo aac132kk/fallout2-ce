@@ -941,10 +941,126 @@ static void op_sfall_func2(Program* program)
     ProgramValue arg1 = programStackPopValue(program);
     const char* name = programStackPopString(program);
 
-    debugPrint("\nSFALL_FUNC2: name='%s' arg1=%d arg2=%d script=%s\n",
+    Attack* attack = NULL;
+
+    // get_object_data(combat_data, field): 读取当前攻击数据的某个字段
+    if (strcmp(name, "get_object_data") == 0 && isInCombat()) {
+        Attack* combatData = combat_get_data();
+
+        if (arg1.isPointer() && arg1.pointerValue == combatData) {
+            attack = combatData;
+        } else if (arg1.isInt() && arg1.integerValue == reinterpret_cast<int>(combatData)) {
+            attack = combatData;
+        }
+    }
+
+    if (attack == NULL || !arg2.isInt()) {
+        debugPrint("\nSFALL_FUNC2: unhandled name='%s' arg1=%d arg2=%d script=%s\n",
+            name,
+            arg1.integerValue,
+            arg2.integerValue,
+            program->name);
+
+        programStackPushInteger(program, 0);
+        return;
+    }
+
+    int field = arg2.integerValue;
+
+    // 附加目标：5 个数组，每个 6 项（编号 0x40 到 0xB4）
+    if (field >= 0x40 && field <= 0xB4 && (field & 3) == 0) {
+        int offset = field - 0x40;
+        int group = offset / 0x18;
+        int index = (offset % 0x18) / 4;
+
+        switch (group) {
+        case 0:
+            programStackPushPointer(program, attack->extras[index]);
+            return;
+        case 1:
+            programStackPushInteger(program, attack->extrasHitLocation[index]);
+            return;
+        case 2:
+            programStackPushInteger(program, attack->extrasDamage[index]);
+            return;
+        case 3:
+            programStackPushInteger(program, attack->extrasFlags[index]);
+            return;
+        default:
+            programStackPushInteger(program, attack->extrasKnockback[index]);
+            return;
+        }
+    }
+
+    switch (field) {
+    case 0x00: // 攻击者
+        programStackPushPointer(program, attack->attacker);
+        break;
+    case 0x04: // 攻击方式
+        programStackPushInteger(program, attack->hitMode);
+        break;
+    case 0x08: // 使用的武器
+        programStackPushPointer(program, attack->weapon);
+        break;
+    case 0x0C:
+        programStackPushInteger(program, attack->attackHitLocation);
+        break;
+    case 0x10:
+        programStackPushInteger(program, attack->attackerDamage);
+        break;
+    case 0x14:
+        programStackPushInteger(program, attack->attackerFlags);
+        break;
+    case 0x18:
+        programStackPushInteger(program, attack->ammoQuantity);
+        break;
+    case 0x1C:
+        programStackPushInteger(program, attack->criticalMessageId);
+        break;
+    case 0x20: // 目标
+        programStackPushPointer(program, attack->defender);
+        break;
+    case 0x28:
+        programStackPushInteger(program, attack->defenderHitLocation);
+        break;
+    case 0x2C:
+        programStackPushInteger(program, attack->defenderDamage);
+        break;
+    case 0x30: // 目标状态标志：脚本用它判断对手是否倒地或死亡
+        programStackPushInteger(program, attack->defenderFlags);
+        break;
+    case 0x34:
+        programStackPushInteger(program, attack->defenderKnockback);
+        break;
+    case 0x38:
+        programStackPushPointer(program, attack->oops);
+        break;
+    case 0x3C:
+        programStackPushInteger(program, attack->extrasLength);
+        break;
+    default:
+        debugPrint("\nSFALL_FUNC2: unknown field=%d script=%s\n",
+            field,
+            program->name);
+
+        programStackPushInteger(program, 0);
+        break;
+    }
+}
+
+// sfall_func3(string funcName, arg1, arg2, arg3) - sfall opcode 0x8279
+static void op_sfall_func3(Program* program)
+{
+    ProgramValue arg3 = programStackPopValue(program);
+    ProgramValue arg2 = programStackPopValue(program);
+    ProgramValue arg1 = programStackPopValue(program);
+    const char* name = programStackPopString(program);
+
+    debugPrint("\nSFALL_FUNC3: name='%s' arg1=%d arg2=%d arg3=%d script=%s\n",
         name,
         arg1.integerValue,
         arg2.integerValue,
+        arg3.integerValue,
         program->name);
 
     programStackPushInteger(program, 0);
@@ -1034,6 +1150,7 @@ void sfallOpcodesInit()
     interpreterRegisterOpcode(0x8235, opStringSplit);
     interpreterRegisterOpcode(0x8237, opParseInt);
     interpreterRegisterOpcode(0x8278, op_sfall_func2);
+    interpreterRegisterOpcode(0x8279, op_sfall_func3);
     interpreterRegisterOpcode(0x8238, op_atof);
     interpreterRegisterOpcode(0x8239, opScanArray);
     interpreterRegisterOpcode(0x824B, op_tile_under_cursor);
