@@ -949,10 +949,7 @@ static void op_sfall_func2(Program* program)
 
         if (arg1.isPointer() && arg1.pointerValue == combatData) {
             attack = combatData;
-        } else if (arg1.isInt() && arg1.integerValue == reinterpret_cast<int>(combatData)) {
-            attack = combatData;
         }
-    }
 
     if (attack == NULL || !arg2.isInt()) {
         debugPrint("\nSFALL_FUNC2: unhandled name='%s' arg1=%d arg2=%d script=%s\n",
