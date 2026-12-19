@@ -161,10 +161,8 @@ static FtFontGlyph GetFtFontGlyph(uint32_t unicode)
             current->map[unicode].rows = knobHeight;
             current->map[unicode].buffer = knobDump;
         } else {
-            debugPrint("FT: L load begin u=0x%x face=%p mh=%d\n", unicode, current->face, current->maxHeight);
             FT_Load_Glyph(current->face, FT_Get_Char_Index(current->face, unicode), FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP);
             FT_Render_Glyph(current->face->glyph, FT_RENDER_MODE_NORMAL);
-            debugPrint("FT: R rendered w=%d rows=%d top=%d buf=%p\n", current->face->glyph->bitmap.width, current->face->glyph->bitmap.rows, current->face->glyph->bitmap_top, current->face->glyph->bitmap.buffer);
 
             current->map[unicode].left = current->face->glyph->bitmap_left;
             current->map[unicode].top = current->face->glyph->bitmap_top;
