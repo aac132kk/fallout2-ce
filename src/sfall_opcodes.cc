@@ -933,6 +933,22 @@ static void op_div(Program* program)
     }
 }
 
+// sfall_func0(string funcName) - sfall opcode 0x8276
+static void op_sfall_func0(Program* program)
+{
+    const char* name = programStackPopString(program);
+
+    if (strcmp(name, "force_terminate_combat") == 0) {
+        debugPrint("\nSFALL_FUNC0: force_terminate_combat script=%s\n", program->name);
+        gCombatState |= COMBAT_STATE_0x08;
+        _caiTeamCombatExit();
+    } else {
+        debugPrint("\nSFALL_FUNC0: unhandled name='%s' script=%s\n", name, program->name);
+    }
+
+    programStackPushInteger(program, 0);
+}
+
 void sfallOpcodesInit()
 {
     interpreterRegisterOpcode(0x8156, opReadByte);
@@ -1006,6 +1022,7 @@ void sfallOpcodesInit()
     interpreterRegisterOpcode(0x826F, op_obj_blocking_at);
     interpreterRegisterOpcode(0x8271, opPartyMemberList);
     interpreterRegisterOpcode(0x8274, opArtExists);
+    interpreterRegisterOpcode(0x8276, op_sfall_func0);
     interpreterRegisterOpcode(0x827F, op_div);
 }
 
