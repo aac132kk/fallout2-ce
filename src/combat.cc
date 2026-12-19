@@ -1909,6 +1909,12 @@ static const int _hit_loc_right[4] = {
 // 0x56D2B0
 static Attack _main_ctd;
 
+// 当前正在处理的攻击数据，供 sfall 的 combat_data 函数使用
+Attack* combat_get_data()
+{
+    return &_main_ctd;
+}
+
 // combat.msg
 //
 // 0x56D368
