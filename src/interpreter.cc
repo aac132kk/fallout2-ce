@@ -753,6 +753,13 @@ static void opPushBase(Program* program)
     int argumentCount = programStackPopInteger(program);
     programReturnStackPushInteger(program, program->framePointer);
     program->framePointer = program->stackValues->size() - argumentCount;
+    if (strstr(program->name, "ncAng") != NULL) {
+    debugPrint("push_base: proc=%s argCount=%d size=%d fp=%d",
+        programGetCurrentProcedureName(program),
+        argumentCount,
+        (int)program->stackValues->size(),
+        program->framePointer);
+}
 }
 
 // pop_base
