@@ -2086,6 +2086,7 @@ static void opJump(Program* program)
 // 0x46B108
 static void opCall(Program* program)
 {
+    int value = programStackPopInteger(program);
     unsigned char* ptr = program->procedures + 4 + 24 * value;
 
     int flags = stackReadInt32(ptr, 4);
