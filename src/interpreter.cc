@@ -253,6 +253,7 @@ static char* programGetCurrentProcedureName(Program* program)
 
 // ---- 崩溃黑匣子：记录崩溃瞬间正在执行的指令 ----
 volatile int g_f2ce_lastOpcode = -1;
+static int g_f2ce_opHistory[16];
 
 #if defined(__ANDROID__)
 static struct sigaction g_f2ce_old_action[5];
@@ -309,6 +310,17 @@ void f2ce_install_crash_handler()
         char* procedureName = programGetCurrentProcedureName(gInterpreterCurrentProgram);
         debugPrint("Current script: %s, procedure %s", gInterpreterCurrentProgram->name, procedureName);
     }
+    
+    debugPrint("lastOpcode=0x%x framePointer=%d basePointer=%d stackSize=%d",
+    (unsigned int)g_f2ce_lastOpcode,
+    gInterpreterCurrentProgram != NULL ? gInterpreterCurrentProgram->framePointer : -1,
+    gInterpreterCurrentProgram != NULL ? gInterpreterCurrentProgram->basePointer : -1,
+    gInterpreterCurrentProgram != NULL ? (int)gInterpreterCurrentProgram->stackValues->size() : -1);
+    debugPrint("opcodeHistory(oldest->newest): %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x",
+    g_f2ce_opHistory[0], g_f2ce_opHistory[1], g_f2ce_opHistory[2], g_f2ce_opHistory[3],
+    g_f2ce_opHistory[4], g_f2ce_opHistory[5], g_f2ce_opHistory[6], g_f2ce_opHistory[7],
+    g_f2ce_opHistory[8], g_f2ce_opHistory[9], g_f2ce_opHistory[10], g_f2ce_opHistory[11],
+    g_f2ce_opHistory[12], g_f2ce_opHistory[13], g_f2ce_opHistory[14], g_f2ce_opHistory[15]);
 
     // CE (custom): clean up dialog UI when a script dies mid-dialogue.
     gameDialogForceExit();
@@ -2711,7 +2723,11 @@ void _interpret(Program* program, int a2)
 
         // NOTE: Uninline.
         opcode_t opcode = _getOp(program);
-        g_f2ce_lastOpcode = opcode;   // 崩溃黑匣子
+        g_f2ce_lastOpcode = opcode; // 崩溃黑匣子
+        for (int i = 0; i < 15; i++) { g_f2ce_opHistory[i] = g_f2ce_opHistory[i + 1]; }
+        g_f2ce_opHistory[15] = (int)opcode;
+
+
 
         // TODO: Replace with field_82 and field_80?
         program->flags &= 0xFFFF;
