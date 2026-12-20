@@ -553,6 +553,18 @@ Program* programCreateByPath(const char* path)
     program->procedures = data + 42;
     program->identifiers = 24 * stackReadInt32(program->procedures, 0) + program->procedures + 4;
     program->staticStrings = program->identifiers + stackReadInt32(program->identifiers, 0) + 4;
+    if (strstr(path, "ncAng") != NULL) {
+    int procCount = stackReadInt32(program->procedures, 0);
+    unsigned char* ptr = program->procedures + 4;
+    for (int i = 0; i < procCount; i++) {
+        debugPrint("proc[%d] %s offset=%d args=%d",
+            i,
+            program->identifiers + stackReadInt32(ptr, 0),
+            stackReadInt32(ptr, 16),
+            stackReadInt32(ptr, 20));
+        ptr += 24;
+    }
+}
 
     program->stackValues = new ProgramStack();
     program->returnStackValues = new ProgramStack();
@@ -753,20 +765,6 @@ static void opPushBase(Program* program)
     int argumentCount = programStackPopInteger(program);
     programReturnStackPushInteger(program, program->framePointer);
     program->framePointer = program->stackValues->size() - argumentCount;
-    if (strstr(program->name, "ncAng") != NULL) {
-    char buf[64];
-    int o = 0;
-    for (int i = 0; i < 12; i++) {
-        o += snprintf(buf + o, sizeof(buf) - o, "%02x ", program->data[program->instructionPointer + i]);
-    }
-    debugPrint("push_base: proc=%s argCount=%d size=%d fp=%d ip=%d code=[%s]",
-        programGetCurrentProcedureName(program),
-        argumentCount,
-        (int)program->stackValues->size(),
-        program->framePointer,
-        program->instructionPointer,
-        buf);
-}
 }
 
 // pop_base
@@ -2102,6 +2100,11 @@ static void opJump(Program* program)
 static void opCall(Program* program)
 {
     int value = programStackPopInteger(program);
+    if (strstr(program->name, "ncAng") != NULL) {
+    debugPrint("script_call: proc[%d]=%s",
+        value,
+        programGetIdentifier(program, stackReadInt32(program->procedures + 4 + 24 * value, 0)));
+}
 
     unsigned char* ptr = program->procedures + 4 + 24 * value;
 
@@ -2436,6 +2439,12 @@ static void opDetach(Program* program)
 // 0x46C218
 static void opCallStart(Program* program)
 {
+    if (strstr(program->name, "ncAng") != NULL) {
+    debugPrint("engine_exec: proc[%d]=%s args=%d",
+        procedureIndex,
+        programGetIdentifier(program, stackReadInt32(program->procedures + 4 + 24 * procedureIndex, 0)),
+        stackReadInt32(program->procedures + 4 + 24 * procedureIndex, 20));
+}
     if (program->child) {
         programFatalError("Error, already have a child process\n");
     }
