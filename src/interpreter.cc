@@ -553,19 +553,6 @@ Program* programCreateByPath(const char* path)
     program->procedures = data + 42;
     program->identifiers = 24 * stackReadInt32(program->procedures, 0) + program->procedures + 4;
     program->staticStrings = program->identifiers + stackReadInt32(program->identifiers, 0) + 4;
-    if (strstr(path, "ncAng") != NULL) {
-    int procCount = stackReadInt32(program->procedures, 0);
-    unsigned char* ptr = program->procedures + 4;
-    for (int i = 0; i < procCount; i++) {
-        debugPrint("proc[%d] %s offset=%d args=%d",
-            i,
-            program->identifiers + stackReadInt32(ptr, 0),
-            stackReadInt32(ptr, 16),
-            stackReadInt32(ptr, 20));
-        ptr += 24;
-    }
-}
-
     program->stackValues = new ProgramStack();
     program->returnStackValues = new ProgramStack();
 
@@ -2099,13 +2086,6 @@ static void opJump(Program* program)
 // 0x46B108
 static void opCall(Program* program)
 {
-    int value = programStackPopInteger(program);
-    if (strstr(program->name, "ncAng") != NULL) {
-    debugPrint("script_call: proc[%d]=%s",
-        value,
-        programGetIdentifier(program, stackReadInt32(program->procedures + 4 + 24 * value, 0)));
-}
-
     unsigned char* ptr = program->procedures + 4 + 24 * value;
 
     int flags = stackReadInt32(ptr, 4);
@@ -2850,13 +2830,6 @@ static void _setupExternalCall(Program* program1, Program* program2, int address
 // 0x46DB58
 void _executeProc(Program* program, int procedureIndex)
 {
-    if (strstr(program->name, "ncAng") != NULL) {
-    debugPrint("engine_exec: proc[%d]=%s args=%d",
-    procedureIndex,
-    programGetIdentifier(program, stackReadInt32(program->procedures + 4 + 24 * procedureIndex, 0)),
-    stackReadInt32(program->procedures + 4 + 24 * procedureIndex, 20));
-    }
-    
     unsigned char* procedurePtr;
     char* procedureIdentifier;
     int procedureAddress;
