@@ -2943,6 +2943,17 @@ void _executeProcedure(Program* program, int procedureIndex)
 
     procedurePtr = program->procedures + 4 + sizeof(Procedure) * procedureIndex;
     procedureFlags = stackReadInt32(procedurePtr, 4);
+    
+    // f2ce fix: 引擎触发事件时从不传参数。如果目标过程声明了参数
+    //（比如 UPU 脚本的1号过程是带2参数的 create_and_use_itempid_on，
+    // 被 scriptExecProc 的兜底逻辑误中），直接跳过，避免栈帧错位崩溃。
+    if (stackReadInt32(procedurePtr, 20) != 0) {
+        debugPrint("\nf2ce: skip event proc '%s' (index %d, args=%d)",
+            programGetIdentifier(program, stackReadInt32(procedurePtr, 0)),
+            procedureIndex,
+            stackReadInt32(procedurePtr, 20));
+        return;
+    }
 
     if ((procedureFlags & PROCEDURE_FLAG_IMPORTED) != 0) {
         procedureIdentifier = programGetIdentifier(program, stackReadInt32(procedurePtr, 0));
