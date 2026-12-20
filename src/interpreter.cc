@@ -2439,12 +2439,6 @@ static void opDetach(Program* program)
 // 0x46C218
 static void opCallStart(Program* program)
 {
-    if (strstr(program->name, "ncAng") != NULL) {
-    debugPrint("engine_exec: proc[%d]=%s args=%d",
-        procedureIndex,
-        programGetIdentifier(program, stackReadInt32(program->procedures + 4 + 24 * procedureIndex, 0)),
-        stackReadInt32(program->procedures + 4 + 24 * procedureIndex, 20));
-}
     if (program->child) {
         programFatalError("Error, already have a child process\n");
     }
@@ -2856,6 +2850,13 @@ static void _setupExternalCall(Program* program1, Program* program2, int address
 // 0x46DB58
 void _executeProc(Program* program, int procedureIndex)
 {
+    if (strstr(program->name, "ncAng") != NULL) {
+    debugPrint("engine_exec: proc[%d]=%s args=%d",
+    procedureIndex,
+    programGetIdentifier(program, stackReadInt32(program->procedures + 4 + 24 * procedureIndex, 0)),
+    stackReadInt32(program->procedures + 4 + 24 * procedureIndex, 20));
+    }
+    
     unsigned char* procedurePtr;
     char* procedureIdentifier;
     int procedureAddress;
