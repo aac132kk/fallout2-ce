@@ -754,11 +754,18 @@ static void opPushBase(Program* program)
     programReturnStackPushInteger(program, program->framePointer);
     program->framePointer = program->stackValues->size() - argumentCount;
     if (strstr(program->name, "ncAng") != NULL) {
-    debugPrint("push_base: proc=%s argCount=%d size=%d fp=%d",
+    char buf[64];
+    int o = 0;
+    for (int i = 0; i < 12; i++) {
+        o += snprintf(buf + o, sizeof(buf) - o, "%02x ", program->data[program->instructionPointer + i]);
+    }
+    debugPrint("push_base: proc=%s argCount=%d size=%d fp=%d ip=%d code=[%s]",
         programGetCurrentProcedureName(program),
         argumentCount,
         (int)program->stackValues->size(),
-        program->framePointer);
+        program->framePointer,
+        program->instructionPointer,
+        buf);
 }
 }
 
