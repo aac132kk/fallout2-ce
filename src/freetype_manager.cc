@@ -536,8 +536,11 @@ static int FtFonteWordWrapImpl(const char* string, int width, short* breakpoints
         const uint32_t ch = output[i];
 
         if (ch == L'\n' || ch == L'\r') {
+            i++;
+            CharIndex++;
             continue;
         }
+
 
         FtFontGlyph g = GetFtFontGlyph(ch);
 
