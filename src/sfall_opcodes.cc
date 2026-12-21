@@ -732,6 +732,32 @@ static void opFixArray(Program* program)
     FixArray(arrayId);
 }
 
+// list_as_array
+static void op_list_as_array(Program* program)
+{
+    int type = programStackPopInteger(program);
+
+    std::vector<Object*> objects;
+
+    int listId = sfallListsCreate(type);
+    if (listId >= 0) {
+        Object* obj;
+        while ((obj = sfallListsGetNext(listId)) != nullptr) {
+            objects.push_back(obj);
+        }
+        sfallListsDestroy(listId);
+    }
+
+    int count = static_cast<int>(objects.size());
+    ArrayId arrayId = CreateTempArray(count, 0);
+
+    for (int index = 0; index < count; index++) {
+        SetArray(arrayId, ProgramValue { index }, ProgramValue { objects[index] }, false, program);
+    }
+
+    programStackPushInteger(program, arrayId);
+}
+
 // string_split
 static void opStringSplit(Program* program)
 {
@@ -1145,6 +1171,7 @@ void sfallOpcodesInit()
     interpreterRegisterOpcode(0x8233, opTempArray);
     interpreterRegisterOpcode(0x8234, opFixArray);
     interpreterRegisterOpcode(0x8235, opStringSplit);
+    interpreterRegisterOpcode(0x8236, op_list_as_array);
     interpreterRegisterOpcode(0x8237, opParseInt);
     interpreterRegisterOpcode(0x8278, op_sfall_func2);
     interpreterRegisterOpcode(0x8279, op_sfall_func3);
