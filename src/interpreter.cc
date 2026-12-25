@@ -293,6 +293,36 @@ void f2ce_install_crash_handler()
 }
 
 // 0x4671F0
+// F2CE: soft-error sink. Every line goes to Android log (tag "f2ce"),
+// to "f2ce_errors.log" next to the game data, and to debugPrint.
+static void f2ceFatalLog(const char* line)
+{
+#if defined(__ANDROID__)
+    __android_log_print(ANDROID_LOG_ERROR, "f2ce", "%s", line);
+#endif
+
+    FILE* fp = fopen("f2ce_errors.log", "a");
+    if (fp != NULL) {
+        fprintf(fp, "[t=%u] %s\n", getTicks(), line);
+        fclose(fp);
+    }
+
+    debugPrint("%s", line);
+}
+
+static void f2ceFatalLogf(const char* format, ...)
+{
+    char buf[1024];
+
+    va_list args;
+    va_start(args, format);
+    vsnprintf(buf, sizeof(buf), format, args);
+    va_end(args);
+
+    f2ceFatalLog(buf);
+}
+
+// 0x4671F0
 [[noreturn]] void programFatalError(const char* format, ...)
 {
     char string[260];
@@ -302,29 +332,30 @@ void f2ce_install_crash_handler()
     vsnprintf(string, sizeof(string), format, argptr);
     va_end(argptr);
 
-    debugPrint("\nError during execution: %s\n", string);
+    f2ceFatalLogf("Error during execution: %s", string);
 
     if (gInterpreterCurrentProgram == NULL) {
-        debugPrint("No current script");
+        f2ceFatalLog("No current script");
     } else {
         char* procedureName = programGetCurrentProcedureName(gInterpreterCurrentProgram);
-        debugPrint("Current script: %s, procedure %s", gInterpreterCurrentProgram->name, procedureName);
+        f2ceFatalLogf("Current script: %s, procedure %s", gInterpreterCurrentProgram->name, procedureName);
     }
-    
-    debugPrint("lastOpcode=0x%x framePointer=%d basePointer=%d stackSize=%d",
-    (unsigned int)g_f2ce_lastOpcode,
-    gInterpreterCurrentProgram != NULL ? gInterpreterCurrentProgram->framePointer : -1,
-    gInterpreterCurrentProgram != NULL ? gInterpreterCurrentProgram->basePointer : -1,
-    gInterpreterCurrentProgram != NULL ? (int)gInterpreterCurrentProgram->stackValues->size() : -1);
-    debugPrint("opcodeHistory(oldest->newest): %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x",
-    g_f2ce_opHistory[0], g_f2ce_opHistory[1], g_f2ce_opHistory[2], g_f2ce_opHistory[3],
-    g_f2ce_opHistory[4], g_f2ce_opHistory[5], g_f2ce_opHistory[6], g_f2ce_opHistory[7],
-    g_f2ce_opHistory[8], g_f2ce_opHistory[9], g_f2ce_opHistory[10], g_f2ce_opHistory[11],
-    g_f2ce_opHistory[12], g_f2ce_opHistory[13], g_f2ce_opHistory[14], g_f2ce_opHistory[15]);
+
+    f2ceFatalLogf("lastOpcode=0x%x framePointer=%d basePointer=%d stackSize=%d",
+        (unsigned int)g_f2ce_lastOpcode,
+        gInterpreterCurrentProgram != NULL ? gInterpreterCurrentProgram->framePointer : -1,
+        gInterpreterCurrentProgram != NULL ? gInterpreterCurrentProgram->basePointer : -1,
+        gInterpreterCurrentProgram != NULL ? (int)gInterpreterCurrentProgram->stackValues->size() : -1);
+
+    f2ceFatalLogf("opcodeHistory(oldest->newest): %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x",
+        g_f2ce_opHistory[0], g_f2ce_opHistory[1], g_f2ce_opHistory[2], g_f2ce_opHistory[3],
+        g_f2ce_opHistory[4], g_f2ce_opHistory[5], g_f2ce_opHistory[6], g_f2ce_opHistory[7],
+        g_f2ce_opHistory[8], g_f2ce_opHistory[9], g_f2ce_opHistory[10], g_f2ce_opHistory[11],
+        g_f2ce_opHistory[12], g_f2ce_opHistory[13], g_f2ce_opHistory[14], g_f2ce_opHistory[15]);
 
     // CE (custom): clean up dialog UI when a script dies mid-dialogue.
     gameDialogForceExit();
-    
+
     if (gInterpreterCurrentProgram) {
         longjmp(gInterpreterCurrentProgram->env, 1);
     }
