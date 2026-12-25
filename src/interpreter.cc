@@ -255,6 +255,24 @@ static char* programGetCurrentProcedureName(Program* program)
 volatile int g_f2ce_lastOpcode = -1;
 static int g_f2ce_opHistory[16];
 
+// ---- F2CE: black-box log sink ----
+// One line -> Android log (tag "f2ce"), "f2ce_errors.log" (next to master.dat), debugPrint.
+// No SDL calls here on purpose: also used from the signal handler.
+static void f2ceLogWrite(const char* line)
+{
+#if defined(__ANDROID__)
+    __android_log_print(ANDROID_LOG_ERROR, "f2ce", "%s", line);
+#endif
+
+    FILE* fp = fopen("f2ce_errors.log", "a");
+    if (fp != NULL) {
+        fprintf(fp, "%s\n", line);
+        fclose(fp);
+    }
+
+    debugPrint("%s", line);
+}
+
 #if defined(__ANDROID__)
 static struct sigaction g_f2ce_old_action[5];
 
@@ -272,7 +290,7 @@ static void f2ce_crash_handler(int signo, siginfo_t* info, void*)
         gInterpreterCurrentProgram != nullptr ? gInterpreterCurrentProgram->name : "(none)",
         gInterpreterCurrentProgram != nullptr ? programGetCurrentProcedureName(gInterpreterCurrentProgram) : "(none)");
     __android_log_print(ANDROID_LOG_ERROR, "f2ce", "%s", msg);
-    debugPrint("%s", msg);
+    f2ceLogWrite(msg);
 
     raise(signo);
 }
@@ -323,6 +341,22 @@ static void f2ceFatalLogf(const char* format, ...)
 }
 
 // 0x4671F0
+// F2CE: formatted + timestamped soft-error line (not for signal handler use).
+static void f2ceFatalLogf(const char* format, ...)
+{
+    char buf[1024];
+
+    va_list args;
+    va_start(args, format);
+    vsnprintf(buf, sizeof(buf), format, args);
+    va_end(args);
+
+    char line[1152];
+    snprintf(line, sizeof(line), "[t=%u] %s", getTicks(), buf);
+    f2ceLogWrite(line);
+}
+
+// 0x4671F0
 [[noreturn]] void programFatalError(const char* format, ...)
 {
     char string[260];
@@ -335,7 +369,7 @@ static void f2ceFatalLogf(const char* format, ...)
     f2ceFatalLogf("Error during execution: %s", string);
 
     if (gInterpreterCurrentProgram == NULL) {
-        f2ceFatalLog("No current script");
+        f2ceFatalLogf("No current script");
     } else {
         char* procedureName = programGetCurrentProcedureName(gInterpreterCurrentProgram);
         f2ceFatalLogf("Current script: %s, procedure %s", gInterpreterCurrentProgram->name, procedureName);
