@@ -1246,6 +1246,14 @@ bool dudeIsSneaking()
 // 0x42E424
 int knockoutEventProcess(Object* obj, void* data)
 {
+    // F2CE: queueLoad() keeps events whose owner object could not be restored
+    // (owner becomes NULL). Without this check the game crashes with SIGSEGV
+    // when such a knockout event fires after loading a save.
+    if (obj == NULL) {
+        debugPrint("f2ce: knockout event for missing object skipped");
+        return 0;
+    }
+
     if ((obj->data.critter.combat.results & DAM_DEAD) != 0) {
         return 0;
     }
