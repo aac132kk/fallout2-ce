@@ -311,36 +311,6 @@ void f2ce_install_crash_handler()
 }
 
 // 0x4671F0
-// F2CE: soft-error sink. Every line goes to Android log (tag "f2ce"),
-// to "f2ce_errors.log" next to the game data, and to debugPrint.
-static void f2ceFatalLog(const char* line)
-{
-#if defined(__ANDROID__)
-    __android_log_print(ANDROID_LOG_ERROR, "f2ce", "%s", line);
-#endif
-
-    FILE* fp = fopen("f2ce_errors.log", "a");
-    if (fp != NULL) {
-        fprintf(fp, "[t=%u] %s\n", getTicks(), line);
-        fclose(fp);
-    }
-
-    debugPrint("%s", line);
-}
-
-static void f2ceFatalLogf(const char* format, ...)
-{
-    char buf[1024];
-
-    va_list args;
-    va_start(args, format);
-    vsnprintf(buf, sizeof(buf), format, args);
-    va_end(args);
-
-    f2ceFatalLog(buf);
-}
-
-// 0x4671F0
 // F2CE: formatted + timestamped soft-error line (not for signal handler use).
 static void f2ceFatalLogf(const char* format, ...)
 {
